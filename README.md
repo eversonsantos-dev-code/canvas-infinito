@@ -11,11 +11,14 @@ Fechar a janela não derruba nada: um daemon segura os terminais e o canvas reab
 irm https://github.com/eversonsantos-dev-code/canvas-infinito/releases/latest/download/install.ps1 | iex
 ```
 
-**macOS e Linux** (terminal):
+**macOS e Linux** (terminal, em beta):
 
 ```sh
 curl -fsSL https://github.com/eversonsantos-dev-code/canvas-infinito/releases/latest/download/install.sh | sh
 ```
+
+Baixou o `CanvasInfinito-Setup.exe` direto pelo navegador e o Windows mostrou "O Windows protegeu o computador"? O instalador
+não tem assinatura digital: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 Depois abra pelo atalho **Canvas Infinito** (Windows) ou com `canvas-infinito` (macOS e Linux).
 
@@ -35,3 +38,7 @@ Para apagar também os workspaces, remova `~/ClaudeWorkspace`.
 
 - Windows 10 ou 11 (o Git for Windows é instalado junto, se faltar).
 - macOS e Linux: Python 3.10+, `curl` e `bash`.
+
+## Licença
+
+[MIT](LICENSE)
