@@ -1,0 +1,4 @@
+# Normaliza fim de linha e silencia o aviso de CRLF no Windows
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Servidores SSH</title>
+<style>
+  :root{
+    --bg:#050F14; --bg2:#081A1E; --card:#0B2429; --linha:#1C3B3A; --linha2:#274F4A;
+    --sage:#8EB69B; --mint:#DAF1DE; --texto:#C9DDD0; --apagado:#6E8F85;
+    --verde:#4CD27A; --azul:#5B8DEF; --amarelo:#F2C14E; --vermelho:#F0665A;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--texto);font:14px/1.5 "Segoe UI",system-ui,sans-serif;
+    letter-spacing:.01em;-webkit-font-smoothing:antialiased}
+  header{display:flex;align-items:center;gap:16px;padding:22px 32px;border-bottom:1px solid var(--linha);background:var(--bg2)}
+  header h1{margin:0;font-size:19px;font-weight:600;color:var(--mint);letter-spacing:.02em}
+  header .sub{color:var(--apagado);font-size:12.5px;margin-top:2px}
+  header .esp{flex:1}
+  main{max-width:1080px;margin:0 auto;padding:28px 32px 60px}
+  button{font:inherit;letter-spacing:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--linha2);
+    background:transparent;color:var(--texto);padding:7px 14px}
+  button:hover{border-color:var(--sage);color:var(--mint)}
+  button.prim{background:var(--sage);border-color:var(--sage);color:#04140f;font-weight:600}
+  button.prim:hover{background:var(--mint);border-color:var(--mint);color:#04140f}
+  button.perigo:hover{border-color:var(--vermelho);color:var(--vermelho)}
+  button:disabled{opacity:.5;cursor:default}
+  .aviso{background:rgba(240,102,90,.1);border:1px solid var(--vermelho);color:#ffb3ab;border-radius:10px;padding:12px 16px;margin-bottom:22px}
+  .aviso code{background:rgba(0,0,0,.35)}
+  code{font:12.5px/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px solid var(--linha);
+    padding:2px 7px;border-radius:5px;color:var(--mint)}
+  .chave{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:18px 22px;margin-bottom:30px;
+    display:grid;grid-template-columns:1fr auto;gap:6px 24px;align-items:center}
+  .chave h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--sage);font-weight:600}
+  .chave .pub{grid-column:1/-1;margin-top:8px;word-break:break-all;font:12px/1.5 ui-monospace,Consolas,monospace;
+    color:var(--apagado);background:var(--bg);border:1px solid var(--linha);border-radius:8px;padding:10px 12px}
+  .linha-t{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 14px}
+  .linha-t h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--sage);font-weight:600}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .srv{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+  .srv:hover{border-color:var(--linha2)}
+  .srv .topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .srv h3{margin:0;font-size:16px;color:var(--mint);font-weight:600}
+  .srv .alvo{font:13px ui-monospace,Consolas,monospace;color:var(--texto);margin-top:2px;word-break:break-all}
+  .srv .meta{color:var(--apagado);font-size:12.5px}
+  .chip{white-space:nowrap;font-size:11.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--linha2);color:var(--apagado)}
+  .chip.ok{color:var(--verde);border-color:rgba(76,210,122,.5);background:rgba(76,210,122,.08)}
+  .chip.sem{color:var(--amarelo);border-color:rgba(242,193,78,.5);background:rgba(242,193,78,.07)}
+  .chip.erro{color:var(--vermelho);border-color:rgba(240,102,90,.5);background:rgba(240,102,90,.08)}
+  .res{font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--apagado);white-space:pre-wrap;word-break:break-word}
+  .res.erro{color:#ffb3ab}
+  .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .acoes button{padding:5px 11px;font-size:13px}
+  .vazio{border:1px dashed var(--linha2);border-radius:12px;padding:46px 24px;text-align:center;color:var(--apagado)}
+  .vazio b{display:block;color:var(--mint);font-size:16px;margin-bottom:6px}
+  dialog{background:var(--bg2);color:var(--texto);border:1px solid var(--linha2);border-radius:14px;padding:0;width:min(460px,92vw)}
+  dialog::backdrop{background:rgba(2,8,10,.72)}
+  dialog form{padding:24px 26px;display:flex;flex-direction:column;gap:14px}
+  dialog h3{margin:0;color:var(--mint);font-size:17px}
+  dialog p{margin:0;color:var(--apagado);font-size:13px}
+  label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--sage);text-transform:uppercase;letter-spacing:.07em}
+  label input,label textarea{font:14px "Segoe UI",system-ui,sans-serif;letter-spacing:.01em;text-transform:none;color:var(--mint);
+    background:var(--bg);border:1px solid var(--linha2);border-radius:8px;padding:9px 11px;outline:none}
+  label input:focus,label textarea:focus{border-color:var(--sage)}
+  .duas{display:grid;grid-template-columns:1fr 110px;gap:12px}
+  .rodape{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+  .err-form{color:#ffb3ab;font-size:13px;min-height:1em}
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--sage);
+    color:var(--mint);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}
+  #toast.on{opacity:1}
+  #offline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  #offline[hidden]{display:none}
+  #offline b{color:var(--mint)}
+  #offline button{padding:5px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Servidores SSH</h1>
+    <div class="sub">Cadastro, chave e teste de conexão. Tudo local, nada sai desta máquina.</div>
+  </div>
+  <div class="esp"></div>
+  <button id="b-sair" title="Encerra a sessão">Sair</button>
+  <button id="b-importar" title="Traz os hosts que já estão no seu ~/.ssh/config">Importar do ssh config</button>
+  <button id="b-windows" title="Deixa o ssh/config e as chaves do Windows iguais aos do WSL">Sincronizar Windows</button>
+  <button class="prim" id="b-novo">+ Novo servidor</button>
+</header>
+<main>
+  <div id="offline" class="aviso" hidden></div>
+  <div id="aviso"></div>
+  <section class="chave">
+    <div>
+      <h2>Chave padrão</h2>
+      <div id="chave-info" class="meta" style="margin-top:4px"></div>
+      <div class="meta" style="margin-top:6px">Servidor novo na Contabo: copie a chave pública, guarde em “Adicionar e armazenar chave pública SSH” e escolha essa chave ao instalar o servidor. Depois é só cadastrar aqui: o teste roda sozinho e não precisa de senha.</div>
+    </div>
+    <button id="b-chave">Gerar chave</button>
+    <div class="pub" id="pub" hidden></div>
+  </section>
+  <div class="linha-t"><h2>Servidores</h2><span class="meta" id="contagem"></span></div>
+  <div class="grade" id="grade"></div>
+</main>
+
+<dialog id="dlg-host">
+  <form method="dialog" id="f-host">
+    <h3 id="t-host">Novo servidor</h3>
+    <label>Apelido<input name="label" required maxlength="60" placeholder="ex.: vps-producao" autocomplete="off"></label>
+    <div class="duas">
+      <label>Hostname ou IP<input name="hostname" required placeholder="203.0.113.5" autocomplete="off"></label>
+      <label>Porta<input name="port" type="number" min="1" max="65535" value="22"></label>
+    </div>
+    <label>Usuário<input name="user" value="root" autocomplete="off"></label>
+    <label>Pasta remota (opcional)<input name="remote_path" placeholder="/srv/app" autocomplete="off"></label>
+    <label>Chave própria (vazio = chave padrão)<input name="key" placeholder="~/.ssh/id_ed25519" autocomplete="off"></label>
+    <label>Notas<textarea name="notes" rows="2"></textarea></label>
+    <div class="err-form" id="err-host"></div>
+    <div class="rodape">
+      <button type="button" id="c-host">Cancelar</button>
+      <button type="submit" class="prim">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-senha">
+  <form method="dialog" id="f-senha">
+    <h3>Instalar a chave</h3>
+    <p id="p-senha"></p>
+    <label>Senha do servidor<input name="senha" type="password" required autocomplete="off"></label>
+    <p>A senha é usada uma vez, só para gravar a chave pública no servidor. Não é guardada.</p>
+    <div class="err-form" id="err-senha"></div>
+    <div class="rodape">
+      <button type="button" id="c-senha">Cancelar</button>
+      <button type="submit" class="prim" id="ok-senha">Instalar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlg-login">
+  <form method="dialog" id="f-login">
+    <h3>Entrar</h3>
+    <p id="p-login">Servidores SSH — acesso restrito.</p>
+    <label>Senha<input name="senha" type="password" required autofocus autocomplete="current-password"></label>
+    <div class="err-form" id="err-login"></div>
+    <div class="rodape"><button type="submit" class="prim" id="ok-login">Entrar</button></div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const TOKEN = location.hash.slice(1);                // token de servico (opcional); o normal e o login
+history.replaceState(null, "", location.pathname);   // nada sensivel fica na barra
+
+let estado = {hosts: [], chave_padrao: {}, paramiko: true};
+const resultados = {};     // id -> {ok, texto} do ultimo teste/instalacao
+
+const FORA_DO_AR = "Sem conexão com o servidor local: ele foi encerrado.";
+
+async function api(rota, corpo) {
+  let r;
+  try {
+    r = await fetch(rota, {
+      method: corpo === undefined ? "GET" : "POST",
+      headers: {"X-Token": TOKEN, "Content-Type": "application/json"},
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    });
+  } catch (e) {
+    semConexao();
+    throw new Error(FORA_DO_AR);
+  }
+  semConexao(false);
+  const j = await r.json().catch(() => ({erro: "resposta invalida"}));
+  if (r.status === 403 && j.erro === "faca login") { pedirLogin(); throw new Error("Faça login para continuar."); }
+  if (!r.ok) throw new Error(j.erro || ("erro " + r.status));
+  return j;
+}
+
+function el(tag, attrs, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const f of filhos) if (f != null) e.append(f);
+  return e;
+}
+
+let tt;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+// O servidor local vive num processo proprio (workspace/hosts_web.py, comandos
+// abrir/parar): se ele foi encerrado, a pagina abre a aba e volta sozinha
+// quando ele subir de novo, em vez de so mostrar "Failed to fetch".
+let vigiando = null;
+function semConexao(mostrar = true) {
+  const av = document.getElementById("offline");
+  if (!mostrar) {
+    av.hidden = true; av.replaceChildren();
+    clearInterval(vigiando); vigiando = null;
+    return;
+  }
+  if (av.hidden) {
+    av.replaceChildren(
+      el("b", {}, "Servidor local fora do ar."),
+      "A janela do terminal que o mantinha aberto foi fechada. Abra de novo pelo atalho “Servidores SSH” da Área de Trabalho: esta página volta sozinha (o login será pedido de novo).",
+      el("button", {type: "button", onclick: () => location.reload()}, "Recarregar agora"));
+    av.hidden = false;
+  }
+  if (!vigiando) vigiando = setInterval(vigiarServidor, 3000);
+}
+
+async function vigiarServidor() {
+  try {
+    const r = await fetch("/api/sessao", {headers: {"X-Token": TOKEN}});
+    if (r.ok) location.reload();        // de pe de novo: recarrega e reata a sessao
+  } catch (e) { /* ainda fora do ar: segue vigiando */ }
+}
+
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); toast("Copiado: " + texto.slice(0, 60)); }
+  catch { toast("Não consegui copiar; selecione e copie à mão"); }
+}
+
+async function carregar() {
+  estado = await api("/api/estado");
+  desenhar();
+}
+
+function desenhar() {
+  const av = document.getElementById("aviso");
+  av.replaceChildren();
+  if (!estado.paramiko) {
+    av.append(el("div", {class: "aviso"}, "A biblioteca paramiko não está instalada: testar e instalar chave não funcionam. Rode ",
+      el("code", {}, "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"), " e abra pelo comando ", el("code", {}, "servidores"), "."));
+  }
+  const c = estado.chave_padrao;
+  document.getElementById("chave-info").replaceChildren(
+    c.existe ? "Existe em " : "Ainda não existe. Será criada em ", el("code", {}, c.caminho || ""));
+  document.getElementById("b-chave").textContent = c.existe ? "Copiar chave pública" : "Gerar chave";
+  const pub = document.getElementById("pub");
+  pub.hidden = !c.publica;
+  pub.textContent = c.publica || "";
+
+  document.getElementById("contagem").textContent =
+    estado.hosts.length ? estado.hosts.length + (estado.hosts.length > 1 ? " cadastrados" : " cadastrado") : "";
+  const grade = document.getElementById("grade");
+  grade.replaceChildren();
+  if (!estado.hosts.length) {
+    grade.style.display = "block";
+    grade.append(el("div", {class: "vazio"}, el("b", {}, "Nenhum servidor ainda"),
+      "Clique em “Novo servidor”, ou em “Importar do ssh config” para trazer os que você já usa."));
+    return;
+  }
+  grade.style.display = "";
+  for (const h of estado.hosts) grade.append(cartao(h));
+}
+
+function cartao(h) {
+  const r = resultados[h.id];
+  const chip = r && r.carregando ? el("span", {class: "chip"}, "testando…")
+    : h.key_installed ? el("span", {class: "chip ok"}, "chave instalada")
+    : el("span", {class: "chip sem"}, "sem chave");
+  const alvo = h.user + "@" + h.hostname + (h.port !== 22 ? ":" + h.port : "");
+  const ocupado = !!(r && r.carregando);
+  const b = (txt, fn, cls) => el("button", {class: cls || "", onclick: fn, ...(ocupado ? {disabled: ""} : {})}, txt);
+  return el("div", {class: "srv"},
+    el("div", {class: "topo"},
+      el("div", {}, el("h3", {}, h.label), el("div", {class: "alvo"}, alvo)), chip),
+    h.remote_path ? el("div", {class: "meta"}, "Pasta: " + h.remote_path) : null,
+    h.external ? el("div", {class: "meta"}, "Veio do seu ssh config (não é reescrito)") : null,
+    h.notes ? el("div", {class: "meta"}, h.notes) : null,
+    r && r.texto ? el("div", {class: "res" + (r.ok ? "" : " erro")}, r.texto) : null,
+    el("div", {class: "acoes"},
+      b("Testar", () => testar(h)),
+      r && r.codigo === "host_key_mudou" ? b("Confiar na nova impressão digital", () => confiar(h), "prim") : null,
+      b("Instalar chave", () => pedirSenha(h), h.key_installed ? "" : "prim"),
+      b("Copiar ssh", () => copiar(h.comando)),
+      b("Editar", () => abrirForm(h)),
+      b("Remover", () => remover(h), "perigo")));
+}
+
+async function testar(h) {
+  resultados[h.id] = {carregando: true}; desenhar();
+  try {
+    const j = await api("/api/testar", {id: h.id});
+    resultados[h.id] = {ok: j.ok, texto: j.mensagem, codigo: j.codigo};
+  } catch (e) { resultados[h.id] = {ok: false, texto: e.message}; }
+  await carregar();
+}
+
+async function confiar(h) {
+  if (!confirm("Confiar na nova impressão digital de “" + h.label + "”?\n\nFaça isso só se você reinstalou ou trocou este servidor. " +
+      "Se não mexeu nele, pode ser alguém se passando por ele: cancele.")) return;
+  resultados[h.id] = {carregando: true}; desenhar();
+  try {
+    const j = await api("/api/confiar", {id: h.id});
+    resultados[h.id] = {ok: j.ok, texto: j.mensagem, codigo: j.codigo};
+  } catch (e) { resultados[h.id] = {ok: false, texto: e.message}; }
+  await carregar();
+}
+
+async function remover(h) {
+  if (!confirm("Remover “" + h.label + "”?\nA chave que já está no servidor não é apagada.")) return;
+  try { await api("/api/remover", {id: h.id}); toast("Removido"); await carregar(); }
+  catch (e) { toast(e.message); }
+}
+
+// ---- formulario de servidor
+const dlgHost = document.getElementById("dlg-host"), fHost = document.getElementById("f-host");
+let editando = null;
+function abrirForm(h) {
+  editando = h || null;
+  document.getElementById("t-host").textContent = h ? "Editar servidor" : "Novo servidor";
+  document.getElementById("err-host").textContent = "";
+  fHost.reset();
+  if (h) for (const k of ["label", "hostname", "port", "user", "remote_path", "key", "notes"]) fHost.elements[k].value = h[k] ?? "";
+  dlgHost.showModal();
+  fHost.elements.label.focus();
+}
+document.getElementById("b-novo").onclick = () => abrirForm(null);
+document.getElementById("c-host").onclick = () => dlgHost.close();
+fHost.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const corpo = Object.fromEntries(new FormData(fHost));
+  if (editando) corpo.id = editando.id;
+  try {
+    const j = await api("/api/salvar", corpo);
+    const novo = !editando;
+    dlgHost.close(); toast("Salvo"); await carregar();
+    if (novo && j.id) testar({id: j.id});    // servidor novo: ja mostra se a chave entra
+  } catch (e) { document.getElementById("err-host").textContent = e.message; }
+});
+
+// ---- senha / instalar chave
+const dlgSenha = document.getElementById("dlg-senha"), fSenha = document.getElementById("f-senha");
+let alvoSenha = null;
+function pedirSenha(h) {
+  alvoSenha = h; fSenha.reset();
+  document.getElementById("err-senha").textContent = "";
+  document.getElementById("p-senha").textContent = h.user + "@" + h.hostname;
+  dlgSenha.showModal(); fSenha.elements.senha.focus();
+}
+document.getElementById("c-senha").onclick = () => { fSenha.reset(); dlgSenha.close(); };
+fSenha.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const ok = document.getElementById("ok-senha"); ok.disabled = true; ok.textContent = "Instalando…";
+  const h = alvoSenha;
+  try {
+    await api("/api/instalar", {id: h.id, senha: fSenha.elements.senha.value});
+    fSenha.reset(); dlgSenha.close();
+    resultados[h.id] = {ok: true, texto: "Chave instalada. Próximas conexões não pedem senha."};
+    toast("Chave instalada"); await carregar();
+  } catch (e) { document.getElementById("err-senha").textContent = e.message; }
+  finally { ok.disabled = false; ok.textContent = "Instalar"; }
+});
+
+// ---- chave padrao / importar
+document.getElementById("b-chave").onclick = async () => {
+  if (estado.chave_padrao.existe) return copiar(estado.chave_padrao.publica);
+  try {
+    await api("/api/chave", {});
+    toast("Chave criada"); await carregar();
+  } catch (e) { toast(e.message); }
+};
+document.getElementById("b-importar").onclick = async () => {
+  try {
+    const j = await api("/api/importar", {});
+    toast(j.importados + " servidor(es) importado(s)"); await carregar();
+  } catch (e) { toast(e.message); }
+};
+document.getElementById("b-windows").onclick = async () => {
+  try {
+    const j = await api("/api/windows", {});
+    toast("Windows sincronizado" + (j.chaves && j.chaves.length ? " (" + j.chaves.length + " chave(s))" : ""));
+  } catch (e) { toast(e.message); }
+};
+
+// ---- login
+const dlgLogin = document.getElementById("dlg-login"), fLogin = document.getElementById("f-login");
+dlgLogin.addEventListener("cancel", ev => ev.preventDefault());   // Esc nao fecha
+function pedirLogin(configurado = true) {
+  document.getElementById("err-login").textContent = "";
+  document.getElementById("p-login").textContent = configurado ? "Servidores SSH — acesso restrito."
+    : "Acesso ainda não criado. No terminal rode: python3 workspace/hosts_cli.py acesso";
+  document.getElementById("ok-login").disabled = !configurado;
+  if (!dlgLogin.open) dlgLogin.showModal();
+  fLogin.elements.senha.focus();
+}
+fLogin.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const ok = document.getElementById("ok-login"); ok.disabled = true;
+  try {
+    await api("/api/login", {senha: fLogin.elements.senha.value});
+    fLogin.reset(); dlgLogin.close(); await carregar();
+  } catch (e) { document.getElementById("err-login").textContent = e.message; fLogin.elements.senha.value = ""; }
+  finally { ok.disabled = false; }
+});
+document.getElementById("b-sair").onclick = async () => {
+  try { await api("/api/logout", {}); } catch (e) { /* ja saiu */ }
+  estado = {hosts: [], chave_padrao: {}, paramiko: true}; desenhar(); pedirLogin();
+};
+
+async function iniciar() {
+  const r = await fetch("/api/sessao", {headers: {"X-Token": TOKEN}}).then(x => x.json());
+  if (!r.logado) return pedirLogin(r.configurado);
+  await carregar();
+}
+
+iniciar().catch(e => {
+  if (e.message === FORA_DO_AR) return semConexao();
+  if (e.message === "Faça login para continuar.") return;   // o dialogo de login ja esta na tela
+  document.getElementById("grade").replaceChildren(el("div", {class: "aviso"}, "Não consegui falar com o servidor local: " + e.message +
+    ". Abra de novo pelo comando servidores (o endereço muda a cada execução)."));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Claude Workspace — canvas</title>
+<link rel="icon" href="/ds/icone/favicon.ico">
+<link rel="stylesheet" href="/ds/fonts/fonts.css">
+<link rel="stylesheet" href="/ds/design.css">
+<link rel="stylesheet" href="/vendor/xterm.css">
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+    body{
+    background:var(--bg); color:var(--text-primary);
+    font:var(--text-sm)/var(--leading-normal) var(--font-sans);
+    -webkit-font-smoothing:antialiased;
+    user-select:none;
+  }
+  b{color:var(--text-primary)}
+
+  /* Icone Lucide (sprite em /ds/icons), traco 1.75, cor herdada. */
+  .i{display:inline-block;flex:none;width:var(--icon-md);height:var(--icon-md);fill:none;stroke:currentColor;
+     stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+  .i-14{width:var(--icon-sm);height:var(--icon-sm)}
+  .i-20{width:var(--icon-lg);height:var(--icon-lg)}
+  .spin{animation:spin 900ms linear infinite}
+
+  /* ------------------------------------------------------------ barra */
+  #barra{
+    position:fixed; inset:0 0 auto 0; height:var(--topbar); z-index:var(--z-hud);
+    display:flex; align-items:center; gap:var(--space-2); padding:0 var(--space-3); overflow:hidden;
+    background:var(--surface-1); border-bottom:1px solid var(--border-subtle);
+  }
+  #barra .marca{display:flex;align-items:center;gap:var(--space-2);font-weight:600;font-size:var(--text-sm);letter-spacing:var(--tracking-tight);
+    color:var(--text-primary);white-space:nowrap;flex:none;padding-right:var(--space-2)}
+  #barra .marca .logo{width:20px;height:20px;flex:none}
+  #barra .marca small{font-size:var(--text-sm);font-weight:400;color:var(--text-tertiary)}
+  #barra .sep{width:1px;height:20px;background:var(--border-subtle);flex:none}
+
+  /* Abas das AREAS DE TRABALHO. Ocupam o espaco livre e rolam na horizontal (roda do mouse). */
+  #abas{display:flex;gap:var(--space-0_5);align-items:center;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  #abas::-webkit-scrollbar{display:none}
+  #abas .aba-area{flex:none}
+  #abas .aba-area.nova{position:sticky;right:0;background:var(--surface-1)}
+  .aba-area{display:inline-flex;align-items:center;gap:var(--space-1_5);height:var(--control-md);padding:0 10px;border-radius:var(--radius-sm);
+    background:transparent;color:var(--text-secondary);border:1px solid transparent;font:500 var(--text-sm)/1 var(--font-sans);
+    cursor:pointer;white-space:nowrap;position:relative}
+  .aba-area:hover{background:var(--hover);color:var(--text-primary)}
+  .aba-area.ativa{background:var(--surface-3);border-color:var(--border);color:var(--text-primary)}
+  .aba-area small{color:var(--text-tertiary);font-size:var(--text-xs);font-variant-numeric:tabular-nums}
+  .aba-alerta{display:inline-flex;align-items:center;gap:3px;color:var(--state-waiting-fg);font-size:var(--text-xs);font-weight:600;font-variant-numeric:tabular-nums}
+  /* Lapis so no hover da aba ativa; x so no hover. Ficam no DOM (opacity), clicaveis pelo teclado/automacao. */
+  .aba-ed,.aba-x{display:inline-flex;opacity:0;color:var(--text-tertiary);cursor:pointer;transition:opacity var(--dur-fast)}
+  .aba-area.ativa:hover .aba-ed,.aba-area:hover .aba-x,.aba-area:focus-visible .aba-ed,.aba-area:focus-visible .aba-x{opacity:1}
+  .aba-ed:hover{color:var(--text-primary)}
+  .aba-x:hover{color:var(--danger-fg)}
+  .aba-area.nova{color:var(--text-secondary);width:var(--control-md);padding:0;justify-content:center}
+  #abaInput{height:var(--control-md);width:180px;padding:0 var(--space-2);border-radius:var(--radius-sm);border:1px solid var(--accent);
+    background:var(--surface-2);color:var(--text-primary);font:500 var(--text-sm)/1 var(--font-sans);outline:2px solid var(--accent-subtle)}
+
+  /* Resumo dos agentes: so estados com contagem; "aguardando" e o botao ambar que leva ate ele.
+     ENCOLHE antes de empurrar: informacao cede espaco antes de botao (flex-shrink alto). */
+  .contador{display:flex;gap:var(--space-1_5);align-items:center;white-space:nowrap;flex:0 1000 auto;min-width:0;overflow:hidden}
+  .pill{display:inline-flex;align-items:center;gap:var(--space-1);height:20px;padding:0 var(--space-2);border-radius:var(--radius-full);
+    font:500 var(--text-xs)/1 var(--font-sans);white-space:nowrap;border:1px solid transparent;color:var(--text-secondary);background:var(--surface-2);
+    font-variant-numeric:tabular-nums;flex:none}
+  .pill-working{background:transparent;color:var(--state-working-fg)}
+  .pill-ready{background:var(--state-ready-bg);color:var(--state-ready-fg)}
+  .pill-error{background:var(--state-error-bg);color:var(--state-error-fg)}
+  .pill-offline{background:transparent;color:var(--state-offline-fg);border:1px dashed var(--state-offline-border)}
+  .pill-waiting{background:var(--state-waiting-bg);color:var(--state-waiting-fg);border-color:var(--warning-border);font-weight:600}
+  .pill-cli{font-family:var(--font-mono);background:transparent;border-color:var(--border);color:var(--text-secondary)}
+  .bt.aguardando{background:var(--state-waiting-solid);color:var(--state-waiting-on-solid);font-weight:600}
+  .bt.aguardando:hover{background:var(--state-waiting-solid);color:var(--state-waiting-on-solid);filter:brightness(1.08)}
+
+  /* Botoes: fantasma (padrao), primario (.forte), secundario (.sec), perigo (.perigo), so icone (.icone). */
+  .bt{
+    display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1_5);height:var(--control-md);padding:0 var(--space-3);
+    background:transparent;color:var(--text-secondary);border:1px solid transparent;border-radius:var(--radius-sm);
+    font:500 var(--text-sm)/1 var(--font-sans);cursor:pointer;white-space:nowrap;flex:none;
+    transition:background var(--dur-fast),border-color var(--dur-fast),color var(--dur-fast);
+  }
+  .bt:hover{background:var(--hover);color:var(--text-primary)}
+  .bt:active{background:var(--press)}
+  .bt.forte{background:var(--accent);color:var(--accent-fg)}
+  .bt.forte:hover{background:var(--accent-hover);color:var(--accent-fg)}
+  .bt.forte:active{background:var(--accent-press)}
+  .bt.forte kbd{background:var(--press);border-color:transparent;color:var(--accent-fg)}
+  .bt.sec{background:var(--surface-2);border-color:var(--border);color:var(--text-primary)}
+  .bt.sec:hover{background:var(--surface-3);border-color:var(--border-strong)}
+  .bt.perigo{color:var(--danger-fg)}
+  .bt.perigo:hover{background:var(--danger-bg);color:var(--danger-fg)}
+  .bt.icone{width:var(--control-md);padding:0}
+  .bt.icone[data-armado]{width:auto;padding:0 var(--space-3)}
+  .bt:disabled{background:var(--surface-2);border-color:var(--border-subtle);color:var(--text-disabled);cursor:not-allowed}
+  #btAdd .curto{display:none}
+  /* Abaixo de ~1360px: somem "Canvas", o rotulo de "Arrumar" e "Daemon" (o icone fica); "Novo terminal" vira "Novo". */
+  @media (max-width:1360px){
+    #barra .marca small,#btArrumar .rot,#servidor .rot{display:none}
+    #btAdd .longo{display:none}
+    #btAdd .curto{display:inline}
+    #btArrumar{width:var(--control-md);padding:0}
+  }
+  /* HUD: minimapa em cima e barra de zoom embaixo, um bloco so no canto inferior esquerdo.
+     Com um card maximizado ele recolhe numa pilula (ponto ambar se alguem espera, zoom, restaurar, ver tudo). */
+  #hud{position:fixed;left:var(--space-4);bottom:var(--space-4);z-index:var(--z-hud);width:var(--minimap-w);
+    display:flex;flex-direction:column;gap:var(--space-2)}
+  #ferr{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 var(--space-1);
+    background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md)}
+  #ferr .bt{width:var(--control-md);padding:0}
+  #ferr #btZoom100{font-size:var(--text-xs)}
+  #zoomLbl{font-size:var(--text-xs);font-weight:500;color:var(--text-primary);min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+  #ferr .restaurar,#ferr .alerta{display:none}
+  #ferr .alerta{width:8px;height:8px;border-radius:var(--radius-full);background:var(--state-waiting-solid);flex:none;margin:0 var(--space-1)}
+  #mini{position:relative;height:var(--minimap-h);background:var(--surface-1);
+    border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;cursor:pointer}
+  #mini svg{width:100%;height:100%;display:block}
+  #mini rect.vista{fill:var(--accent-subtle);stroke:var(--accent);stroke-width:1.5}
+  #mini:hover{border-color:var(--border-strong)}
+  body.com-max #hud{width:auto}
+  body.com-max #mini,body.com-max #btMenos,body.com-max #btMais,body.com-max #btZoom100{display:none}
+  body.com-max #ferr{gap:var(--space-1);border-radius:var(--radius-full);padding:0 var(--space-1) 0 var(--space-2)}
+  body.com-max #ferr .restaurar{display:inline-flex}
+  body.com-max.espera-fora #ferr .alerta{display:block}
+  .espaco{flex:1}
+
+  /* ------------------------------------------------------------- canvas */
+  #tela{
+    position:fixed; inset:var(--topbar) 0 0 0; overflow:hidden; cursor:grab;
+    background-color:var(--bg);
+    background-image:radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
+  }
+  #tela.arrastando{cursor:grabbing}
+  /* Espaco segurado (n8n): a mao aparece ate por cima dos cards — arrastar move a vista. */
+  #tela.pan, #tela.pan *{cursor:grab!important}
+  #tela.arrastando, #tela.arrastando *{cursor:grabbing!important}
+  #mundo{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+  /* Camada de TODOS os cards: SEM transform, pixels de tela inteiros. Dentro
+     de scale() o canvas WebGL do xterm fica fosco
+     (posicao fracionaria = reamostragem bilinear). O zoom entra como fonte. */
+  /* Grade sutil que acompanha pan e zoom (background-position/size via JS). */
+  #tela{background-image:radial-gradient(var(--canvas-dot) 1px,transparent 1.2px);background-size:var(--canvas-dot-gap) var(--canvas-dot-gap)}
+  #mundoEd{position:absolute;inset:0;pointer-events:none}
+  #mundoEd .card{pointer-events:auto}
+
+  /* --------------------------------------------------------------- card */
+  /* --card-id (cor de identificacao, --id-1..8) so identifica; estado vem de data-state. */
+  .card{
+    --card-id:var(--id-1);
+    position:absolute; display:flex; flex-direction:column;
+    background:var(--term-bg); border:1px solid var(--border); border-radius:var(--radius-md);
+    overflow:hidden;
+  }
+  .card:hover{border-color:var(--border-strong)}
+  .card.focado{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow-3)}
+  .card[data-state="waiting"]{border:2px solid var(--state-waiting-border);animation:wait-pulse var(--dur-pulse) var(--ease-in-out) infinite}
+  .card[data-state="waiting"] .cab{background:color-mix(in srgb,var(--state-waiting-fg) 13%,var(--surface-2));border-bottom-color:var(--warning-border)}
+  .card[data-state="error"]{border-color:var(--state-error-border)}
+  .card[data-state="offline"]{border-style:dashed;border-color:var(--state-offline-border)}
+  .card[data-state="offline"] .xterm{filter:grayscale(1) brightness(.7)}
+  @media (prefers-reduced-motion: reduce){.card[data-state="waiting"]{animation:none;box-shadow:0 0 0 4px var(--state-waiting-bg)}}
+
+  .cab{
+    display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-1) 0 var(--space-2);height:var(--card-header);flex:none;
+    background:var(--surface-2);border-bottom:1px solid var(--border-subtle);cursor:move;
+  }
+  /* A seta antes do nome: botao fantasma 14px (so visual; sem acao propria, como antes). */
+  .cab .ic{width:20px;height:20px;border-radius:var(--radius-sm);flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--text-tertiary)}
+  .cab .ic:hover{background:var(--hover);color:var(--text-primary)}
+  .chip{width:10px;height:10px;border-radius:3px;flex:none;background:var(--card-id)}
+  /* O ponto de status antigo fica no DOM (term.js/azulejo leem a classe); o estado aparece na pilula. */
+  .cab .pt{display:none}
+  .pt{width:8px;height:8px;border-radius:var(--radius-full);flex:none;background:var(--text-tertiary)}
+
+  /* Nome longo nao pode empurrar os botoes para fora do card: ele encurta com reticencias. */
+  .nome{font-weight:600;white-space:nowrap;font-size:var(--text-md);color:var(--text-primary);
+        overflow:hidden;text-overflow:ellipsis;min-width:72px;max-width:46%;flex:0 1 auto}
+  .nome-ed{font-family:inherit;font-weight:600;font-size:var(--text-md);width:16em;height:var(--control-sm);background:var(--surface-2);color:var(--text-primary);
+    border:1px solid var(--accent);border-radius:var(--radius-sm);padding:0 4px;outline:2px solid var(--accent-subtle)}
+  .sub{color:var(--text-tertiary);font-size:var(--text-xs);font-family:var(--font-mono);flex:1 1 0;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{display:inline-flex;align-items:center;gap:var(--space-1);height:20px;padding:0 var(--space-2);border-radius:var(--radius-full);flex:none;
+    font:500 var(--text-xs)/1 var(--font-sans);white-space:nowrap;color:var(--text-secondary);border:1px solid var(--border);background:transparent}
+  /* Pilula da CLI em mono minusculo (claude, opencode, ssh). O texto no DOM segue em maiusculas,
+     como antes: e o que os gates leem (test_rolagem_borda_ui); a caixa baixa e so de exibicao. */
+  /* CLI em mono; no card fica em MAIUSCULAS (o gate legado le o innerText), na paleta em caixa baixa. */
+  .tag.clitag,.pill.clitag{font-family:var(--font-mono)}
+  .pill.clitag{text-transform:lowercase}
+  /* Rotulos de estado e secoes ficam em MAIUSCULAS no DOM (gates legados); aqui viram caixa de frase. */
+  .cx,.secao{text-transform:lowercase}
+  .cx{display:inline-block}
+  .cx::first-letter,.secao::first-letter{text-transform:uppercase}
+  .tag.est .txt.ferr::before{content:"Trabalhando · "}
+  .tag.est .txt.esp::before{content:"Aguardando · ";text-transform:none}
+  .tag.num{display:none}
+  /* Pilula de estado: so nos 5 estados; "pronto" some quando o card recebe foco. */
+  .tag.est{display:none;border-color:transparent;max-width:40%;overflow:hidden;flex:0 1 auto;min-width:30px}
+  .card[data-state] .tag.est{display:inline-flex}
+  .card[data-state="working"] .tag.est{color:var(--state-working-fg)}
+  .card[data-state="waiting"] .tag.est{background:var(--state-waiting-bg);color:var(--state-waiting-fg);border-color:var(--warning-border);font-weight:600}
+  .card[data-state="ready"] .tag.est{background:var(--state-ready-bg);color:var(--state-ready-fg)}
+  .card.focado[data-state="ready"] .tag.est{display:none}
+  .card[data-state="error"] .tag.est{background:var(--state-error-bg);color:var(--state-error-fg)}
+  .card[data-state="offline"] .tag.est{color:var(--state-offline-fg);border:1px dashed var(--state-offline-border)}
+  .tag.est .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+  /* Acoes em 3 grupos: [novo, worktree] | [tamanho, fixar] | [minimizar, maximizar, fechar]. */
+  .acoes{display:flex;align-items:center;flex:none;margin-left:auto}
+  .acoes .grupo{display:flex;align-items:center}
+  .acoes .grupo + .grupo::before{content:"";width:1px;height:14px;background:var(--border-subtle);margin:0 var(--space-1)}
+  .acoes button{
+    display:inline-flex;align-items:center;justify-content:center;width:var(--control-sm);height:var(--control-sm);padding:0;
+    background:transparent;border:0;color:var(--text-tertiary);cursor:pointer;border-radius:var(--radius-sm);
+  }
+  .acoes button:hover{background:var(--hover);color:var(--text-primary)}
+  .acoes button[aria-pressed="true"]{color:var(--accent-text)}
+  .acoes button:disabled{color:var(--text-disabled);cursor:not-allowed}
+  /* Card estreito na tela: sem caminho abaixo de 600px; abaixo de 480px o primeiro grupo e o fixar so no hover/foco. */
+  .card.sem-caminho .sub{display:none}
+  .card.estreito .clitag{display:none}
+  .card.estreito .nome{max-width:none;flex:1}
+  /* O botao de tamanho fica sempre (como antes): e por ele que o card estreito volta a crescer. */
+  .card.estreito .cab:not(:hover):not(:focus-within) .acoes .g1,
+  .card.estreito .cab:not(:hover):not(:focus-within) .acoes [data-a="fix"]{display:none}
+
+  .corpo{flex:1;min-height:0;background:var(--term-bg);padding:4px 8px 2px 8px;position:relative}
+  /* O padding da direita (8px) existe para a barra de rolagem do terminal nao ficar embaixo
+     da alca de redimensionar, que ocupa os 7px da borda. */
+  /* Linha de progresso (trabalhando): 2px na cor do card, POR CIMA do topo do terminal para nao
+     mudar a grade do PTY. */
+  .progresso{display:none;position:absolute;left:0;right:0;top:0;height:2px;z-index:6;overflow:hidden;
+    background:color-mix(in srgb,var(--card-id) 22%,transparent)}
+  .progresso::after{content:"";position:absolute;left:0;top:0;height:100%;width:32%;background:var(--card-id);animation:progress 1400ms var(--ease-in-out) infinite}
+  .card[data-state="working"] .progresso{display:block}
+  /* Barra "aguardando": por cima do rodape do terminal (nao muda a grade do PTY); some quando o
+     terminal tem o foco do teclado, para a pergunta do agente ficar inteira a vista. */
+  .espera{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;align-items:center;gap:var(--space-2);
+    min-height:36px;padding:var(--space-1) var(--space-1) var(--space-1) var(--space-3);font-size:var(--text-sm);color:var(--text-primary);
+    background:color-mix(in srgb,var(--state-waiting-fg) 9%,var(--term-bg));border-top:1px solid var(--warning-border)}
+  .espera .i{color:var(--state-waiting-fg)}
+  .espera .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card[data-state="waiting"]:not(:focus-within):not(.minimizado) .espera{display:flex}
+  /* Aviso de "sessao anterior": SOBREPOSTO ao terminal, fora do buffer do xterm. */
+  .corpo .aviso-anterior{
+    position:absolute;top:0;left:0;right:0;z-index:5;padding:3px 10px;
+    font-size:var(--text-xs);color:var(--text-secondary);background:var(--surface-2);
+    border-bottom:1px solid var(--border-subtle);cursor:pointer;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .corpo .aviso-anterior:hover{color:var(--text-primary)}
+  .corpo .xterm{height:100%}
+  .card.minimizado .corpo{display:none}
+
+  .card.web .corpo{padding:0;background:var(--surface-2)}
+  .card.web iframe{width:100%;height:100%;border:0;display:block;background:var(--surface-2)}
+  body.arrastando .card.web iframe{pointer-events:none}
+
+  /* Azulejo: o card pequeno demais na tela para ser terminal. Texto em px DE TELA, nunca escala. */
+  .card .azulejo{display:none;position:absolute;inset:0;padding:var(--space-3);flex-direction:column;
+    justify-content:center;gap:var(--space-2);overflow:hidden;cursor:pointer;user-select:none;background:var(--surface-2)}
+  .card.azulejo .azulejo{display:flex}
+  /* As alcas FICAM no azulejo (redimensionar no mapa); somem so em mini/ponto. */
+  .card.azulejo .cab,.card.azulejo .corpo{display:none}
+  .card.azulejo.mini .alca{display:none}
+  .card.azulejo .azulejo{cursor:grab}
+  .card.azulejo .azulejo:active{cursor:grabbing}
+  .card .az-nome{display:flex;align-items:center;gap:var(--space-2);font-size:var(--text-lg);font-weight:600;color:var(--text-primary);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:var(--space-6)}
+  .card .az-nome span{overflow:hidden;text-overflow:ellipsis}
+  .card .az-pt{display:none}
+  .card .az-est{display:flex;align-items:center;gap:var(--space-1_5);font-size:var(--text-md);color:var(--text-secondary);white-space:nowrap;overflow:hidden}
+  .card .az-est span{overflow:hidden;text-overflow:ellipsis}
+  .card .az-linha{font:var(--text-xs) var(--font-mono);color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card.azulejo.mini .az-est,.card.azulejo.mini .az-linha{display:none}
+  .card.azulejo.mini .azulejo{padding:2px 6px}
+  .card.azulejo.mini .az-nome{font-size:var(--text-xs)}
+  .card.azulejo.ponto .az-nome span{display:none}
+  .card.azulejo.ponto .azulejo{align-items:center}
+  .card.azulejo .azulejo:hover{background:var(--surface-3)}
+  .card[data-state="waiting"].azulejo{border-color:var(--state-waiting-solid);box-shadow:0 0 0 6px var(--state-waiting-bg);animation:none}
+  .card[data-state="waiting"] .azulejo,.card[data-state="waiting"] .azulejo:hover{background:var(--state-waiting-solid)}
+  .card[data-state="waiting"] .azulejo *{color:var(--state-waiting-on-solid)}
+  .card[data-state="error"].azulejo{border:2px solid var(--state-error-border)}
+  .card[data-state="error"] .az-est{color:var(--state-error-fg)}
+  .card[data-state="ready"] .az-est{color:var(--state-ready-fg)}
+  .card[data-state="offline"] .azulejo{background:transparent;color:var(--text-tertiary)}
+  .card .az-fechar{position:absolute;top:var(--space-1);right:var(--space-1);border:0;background:transparent;color:var(--text-tertiary);
+    display:inline-flex;align-items:center;justify-content:center;width:var(--control-sm);height:var(--control-sm);padding:0;cursor:pointer;border-radius:var(--radius-sm)}
+  .card .az-fechar:hover{color:var(--danger-fg);background:var(--danger-bg)}
+  .card.azulejo.mini .az-fechar{display:none}
+  /* Alcas de redimensionar: as 4 bordas e os 4 cantos, com area de pega generosa. */
+  .alca{position:absolute;z-index:7}
+  .alca.n{top:0;left:10px;right:10px;height:6px;cursor:ns-resize}
+  .alca.s{bottom:0;left:10px;right:10px;height:7px;cursor:ns-resize}
+  .alca.e{right:0;top:10px;bottom:10px;width:7px;cursor:ew-resize}
+  .alca.w{left:0;top:10px;bottom:10px;width:6px;cursor:ew-resize}
+  .alca.ne{top:0;right:0;width:14px;height:14px;cursor:nesw-resize}
+  .alca.nw{top:0;left:0;width:14px;height:14px;cursor:nwse-resize}
+  .alca.sw{bottom:0;left:0;width:14px;height:14px;cursor:nesw-resize}
+  .alca.se{bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize}
+  .alca.se::after{content:"";position:absolute;right:2px;bottom:2px;width:8px;height:8px;
+    border-right:2px solid var(--border-strong);border-bottom:2px solid var(--border-strong);border-bottom-right-radius:3px}
+  .card.focado .alca.se::after{border-color:var(--accent)}
+  .card.minimizado .alca,.card.fixado .alca{display:none}
+
+  /* Menu de tamanhos do painel */
+  #menuTam{
+    position:fixed;z-index:var(--z-dropdown);width:340px;background:var(--surface-3);border:1px solid var(--border-strong);
+    border-radius:var(--radius-md);padding:var(--space-1);box-shadow:var(--shadow-3);
+  }
+  #menuTam[hidden]{display:none}
+  #menuTam .cabecalho{padding:var(--space-2) var(--space-2) var(--space-1)}
+  #menuTam .cabecalho b{display:block;font-size:var(--text-sm);font-weight:600;color:var(--text-primary)}
+  #menuTam .cabecalho span{display:block;font-size:var(--text-xs);color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+  #menuTam .cabecalho .titulo{padding:0}
+  #menuTam .mi{display:flex;align-items:center;gap:var(--space-2);height:var(--control-md);padding:0 var(--space-2);border-radius:var(--radius-sm);
+    cursor:pointer;font-size:var(--text-sm);color:var(--text-primary)}
+  #menuTam .mi:hover{background:var(--hover)}
+  #menuTam .mi .marca{width:var(--icon-sm);flex:none;display:inline-flex;color:var(--accent-text)}
+  #menuTam .mi small{margin-left:auto;color:var(--text-tertiary);font-size:var(--text-xs);font-variant-numeric:tabular-nums}
+  #menuTam .sep{height:1px;background:var(--border-subtle);margin:var(--space-1) calc(-1 * var(--space-1))}
+  #menuTam .titulo{padding:var(--space-2) var(--space-2) var(--space-1);font-size:var(--text-xs);font-weight:500;color:var(--text-tertiary)}
+  #menuTam .vazio{padding:var(--space-1) var(--space-2) var(--space-1_5);font-size:var(--text-xs);color:var(--text-tertiary)}
+  #menuTam .apagar{display:inline-flex;margin-left:var(--space-1);color:var(--text-tertiary);padding:2px;border-radius:var(--radius-sm)}
+  #menuTam .apagar:hover{color:var(--danger-fg);background:var(--danger-bg)}
+  #menuTam .form{display:flex;flex-wrap:wrap;gap:var(--space-1_5);padding:var(--space-1_5) var(--space-2) var(--space-2);align-items:center;font-size:var(--text-sm)}
+  #menuTam .form label{display:flex;align-items:center;gap:var(--space-1);color:var(--text-secondary)}
+  #menuTam .form input{width:68px;height:var(--control-md);background:var(--surface-2);border:1px solid var(--border-input);color:var(--text-primary);
+    border-radius:var(--radius-sm);padding:0 var(--space-1_5);font:400 var(--text-sm)/1 var(--font-sans);font-variant-numeric:tabular-nums}
+  #menuTam .form input:focus{border-color:var(--accent);outline:2px solid var(--accent-subtle)}
+  #menuTam .form input#tamNome{width:120px}
+  #menuTam .form .bt.largo{flex-basis:100%}
+
+  /* ------------------------------------------------------------ paleta */
+  #paleta{position:fixed;inset:0;z-index:var(--z-modal);display:none;background:var(--scrim)}
+  #paleta.aberta{display:block}
+  #paletaCx{
+    width:min(var(--palette-w),88vw);margin:9vh auto 0;background:var(--surface-3);
+    border:1px solid var(--border-strong);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-4);
+  }
+  .pal-campo{display:flex;align-items:center;gap:var(--space-3);height:52px;padding:0 var(--space-4);border-bottom:1px solid var(--border-subtle);color:var(--text-tertiary)}
+  #busca{flex:1;min-width:0;height:100%;background:transparent;border:0;color:var(--text-primary);font:400 var(--text-lg)/1 var(--font-sans);outline:none}
+  #busca::placeholder{color:var(--text-tertiary)}
+  #lista{max-height:52vh;overflow:auto;padding:0 0 var(--space-2)}
+  .secao{padding:var(--space-3) var(--space-4) var(--space-1);font-size:var(--text-xs);font-weight:500;color:var(--text-tertiary)}
+  .item{display:flex;align-items:center;gap:var(--space-3);min-height:40px;margin:0 var(--space-2);padding:var(--space-1) var(--space-2);
+    border-radius:var(--radius-sm);cursor:pointer;font-size:var(--text-md)}
+  .item:hover{background:var(--hover)}
+  .item.sel{background:var(--accent-subtle)}
+  .item .ic{width:28px;height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);
+    background:var(--surface-2);border:1px solid var(--border-subtle);color:var(--text-secondary)}
+  .item .t{font-weight:500;font-size:var(--text-md);color:var(--text-primary);white-space:nowrap}
+  .item .aberto{font-size:var(--text-xs);color:var(--text-tertiary);border:1px solid var(--border);border-radius:var(--radius-full);padding:1px var(--space-1_5);flex:none}
+  .item .c{color:var(--text-tertiary);font-size:var(--text-xs);font-family:var(--font-mono);
+           white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .item.comando .c{font-family:var(--font-sans);font-size:var(--text-sm)}
+  .item.perigo .t,.item.perigo .ic{color:var(--danger-fg)}
+  .item .clitag{flex:none}
+  /* Seletor de CLI: controle so na linha selecionada; nas outras, a CLI como texto. Tab alterna. */
+  .item .cli-select{max-width:260px;height:var(--control-md);background:var(--surface-1);color:var(--text-primary);color-scheme:dark;
+    font:500 var(--text-xs)/1 var(--font-sans);cursor:pointer;padding:0 var(--space-2);border:1px solid var(--border-subtle);border-radius:var(--radius-sm)}
+  .item:not(.sel) .cli-select{appearance:none;-webkit-appearance:none;background:transparent;border-color:transparent;color:var(--text-tertiary);text-align:right}
+  .item .cli-select option{background:var(--surface-3);color:var(--text-primary)}
+  .item .cli-select:focus{outline:2px solid var(--focus-ring);outline-offset:2px}
+  .item.sel .cli-select.temp{border-color:var(--accent);color:var(--accent-text)}
+  #dica{display:flex;align-items:center;gap:var(--space-3);height:40px;padding:0 var(--space-4);border-top:1px solid var(--border-subtle);
+    font-size:var(--text-xs);color:var(--text-tertiary);white-space:nowrap;overflow:hidden}
+  #dica span{display:inline-flex;align-items:center;gap:var(--space-1_5)}
+  /* Canvas vazio: um cartao tracejado onde o primeiro terminal vai nascer. */
+  #vazio{position:fixed;inset:var(--topbar) 0 0 0;display:flex;pointer-events:none}
+  .vazio-card{position:absolute;left:232px;top:40px;width:620px;max-width:calc(100vw - 264px);pointer-events:auto;
+    display:flex;flex-direction:column;gap:var(--space-5);padding:var(--space-8);
+    border:1px dashed var(--border-strong);border-radius:var(--radius-md);background:color-mix(in srgb,var(--surface-1) 70%,transparent)}
+  .vazio-card h2{margin:0 0 var(--space-2);font-size:var(--text-xl);font-weight:600;color:var(--text-primary)}
+  .vazio-card p{margin:0;font-size:var(--text-md);color:var(--text-secondary)}
+  .vazio-card .botoes{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+  .vazio-card .botoes .bt{height:var(--control-lg)}
+  .vazio-card .rotulo{font-size:var(--text-xs);font-weight:500;color:var(--text-tertiary);margin-bottom:var(--space-1)}
+  .vazio-card .rec{display:flex;align-items:center;gap:var(--space-3);width:100%;height:40px;padding:0 var(--space-2);border:0;border-radius:var(--radius-sm);
+    background:transparent;color:var(--text-primary);font:500 var(--text-md)/1 var(--font-sans);text-align:left;cursor:pointer}
+  .vazio-card .rec:hover{background:var(--hover)}
+  .vazio-card .rec .ic{width:28px;height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);
+    background:var(--surface-2);border:1px solid var(--border-subtle);color:var(--text-secondary)}
+  .vazio-card .rec .c{color:var(--text-tertiary);font:400 var(--text-xs)/1 var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  #toast{
+    position:fixed;left:50%;bottom:var(--space-6);transform:translateX(-50%);z-index:var(--z-toast);
+    min-height:44px;max-width:min(720px,90vw);
+    background:var(--surface-3);border:1px solid var(--border-strong);color:var(--text-primary);box-shadow:var(--shadow-3);
+    padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);font-size:var(--text-sm);display:none;
+  }
+  #toast.erro{border-color:var(--danger-border)}
+  /* Ajuda: atalhos do canvas. Abre por "/ajuda" e pelo botao de ajuda, fecha com Esc. */
+  /* display so quando NAO esta hidden: `display:flex` seco anulava o atributo
+     `hidden` e a sobreposicao (invisivel) engolia o mouse do canvas inteiro. */
+  #ajuda{position:fixed;inset:0;z-index:var(--z-modal);background:var(--scrim);display:none;align-items:center;justify-content:center}
+  #ajuda:not([hidden]){display:flex}
+  #ajudaCx{width:min(var(--modal-w),94vw);max-height:88vh;overflow:auto;background:var(--surface-3);border:1px solid var(--border-strong);
+    border-radius:var(--radius-lg);box-shadow:var(--shadow-4);padding:var(--space-4) var(--space-5) var(--space-5);color:var(--text-primary);font-size:var(--text-sm);line-height:var(--leading-normal)}
+  .ajudaCab{display:flex;align-items:center;gap:var(--space-2);font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-2)}
+  #ajuda h3{font-size:var(--text-xs);font-weight:500;color:var(--text-tertiary);margin:var(--space-4) 0 var(--space-2)}
+  #ajuda dl{margin:0;display:grid;grid-template-columns:190px 1fr;gap:var(--space-2) var(--space-3);align-items:baseline}
+  #ajuda dt{color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
+  #ajuda dd{margin:0;color:var(--text-primary)}
+  #ajuda .legenda{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center}
+  #ajuda .legenda span.d{color:var(--text-secondary)}
+  #ajuda .aviso{display:flex;gap:var(--space-3);align-items:flex-start;margin-top:var(--space-4);padding:var(--space-3);
+    background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius-md);color:var(--text-secondary)}
+  #ajuda .aviso .i{color:var(--text-tertiary);margin-top:2px}
+  /* Estado do daemon: fechar a janela nao mata terminal; isto e o que mostra
+     que ha um servidor vivo por tras e se ele ficou com codigo antigo. */
+  #barra .servidor{display:inline-flex;align-items:center;gap:var(--space-1_5);height:var(--control-md);font-size:var(--text-xs);color:var(--text-secondary);
+    padding:0 var(--space-2);border-radius:var(--radius-sm);white-space:nowrap;flex:none}
+  #barra .servidor[id="sync"],#barra .servidor.velho{cursor:pointer}
+  #barra .servidor[id="sync"]:hover{background:var(--hover);color:var(--text-primary)}
+  #barra .servidor .dot{width:8px;height:8px;border-radius:var(--radius-full);background:var(--state-ready-fg);flex:none}
+  #barra .servidor.velho{color:var(--warning-fg);border:1px solid var(--warning-border)}
+  #barra .servidor.velho .dot{background:var(--warning-fg)}
+  #barra .servidor[hidden]{display:none}
+  #barra .servidor.erro{color:var(--danger-fg)}
+  #barra .servidor.erro .dot{background:var(--danger-fg)}
+  /* Barra de rolagem do tema (vinha do design.css antigo). */
+  *{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:var(--radius-full);border:2px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:var(--border-strong);background-clip:padding-box;border:2px solid transparent}
+  kbd,.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 var(--space-1_5);
+    border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--surface-2);color:var(--text-secondary);font:500 var(--text-xs)/1 var(--font-sans)}
+</style>
+</head>
+<body>
+  <div id="barra">
+    <span class="marca"><img class="logo" src="/ds/icone/icon.svg" width="20" height="20" alt="">Soberis Orchestra<small>Canvas</small></span>
+    <span class="sep"></span>
+    <span id="abas" title="Áreas de trabalho: uma por projeto, isoladas"></span>
+    <span class="contador" id="contador" aria-live="polite"></span>
+    <span class="espaco"></span>
+    <button class="bt forte" id="btAdd" title="Abrir projeto ou servidor (Ctrl+P)"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-plus"/></svg><span class="longo">Novo terminal</span><span class="curto">Novo</span><kbd>Ctrl P</kbd></button>
+    <button class="bt" id="btArrumar" aria-label="Arrumar" title="Organiza todos os painéis em grade, sem sobreposição"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-layout-dashboard"/></svg><span class="rot">Arrumar</span></button>
+    <button class="bt icone" id="btAjuda" aria-label="Ajuda" title="Atalhos (ou / na paleta)"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-circle-help"/></svg></button>
+    <span class="sep"></span>
+    <span id="atualiza" class="servidor velho" hidden></span>
+    <span id="sync" class="servidor" hidden></span>
+    <span id="servidor" class="servidor"></span>
+    <button class="bt perigo icone" id="btSair" aria-label="Encerrar tudo" title="Encerrar tudo: para o servidor e encerra TODOS os terminais (fechar a janela não encerra nada)"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-power"/></svg></button>
+  </div>
+  <!-- HUD: minimapa + zoom (como no n8n), canto inferior esquerdo. -->
+  <div id="hud">
+    <div id="mini" title="Minimapa: clique ou arraste para ir até lá"><svg id="miniSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 128" preserveAspectRatio="none"></svg></div>
+    <div id="ferr">
+      <span class="alerta" title="Um terminal fora da tela espera você (Ctrl+.)"></span>
+      <button class="bt" id="btGeral" aria-label="Ver tudo" title="Visão geral: enquadra todos os painéis (tecla 1 · Ctrl+0)"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-scan"/></svg></button>
+      <button class="bt" id="btMenos" aria-label="Afastar" title="Afastar (tecla −) · roda do mouse move o canvas · Ctrl+roda dá zoom no cursor"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-zoom-out"/></svg></button>
+      <span id="zoomLbl" class="num" title="Zoom: Ctrl+roda ou pinch · + / − · 0 = 100% · 1 = enquadrar tudo (como no n8n)">100%</span>
+      <button class="bt" id="btMais" aria-label="Aproximar" title="Aproximar (tecla +)"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-zoom-in"/></svg></button>
+      <button class="bt" id="btZoom100" aria-label="Zoom 100%" title="Zoom 100% (tecla 0)">1:1</button>
+      <button class="bt restaurar" id="btRestaurar" aria-label="Restaurar tamanho" title="Restaurar o card maximizado (Esc)"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-minimize-2"/></svg></button>
+    </div>
+  </div>
+
+  <div id="tela">
+    <div id="mundo"></div>
+    <div id="mundoEd"></div>
+  </div>
+  <div id="vazio">
+    <section class="vazio-card">
+      <div><h2 id="vazioTitulo">Abra o primeiro terminal</h2>
+        <p>Cada terminal vira um card aqui no canvas. Eles continuam rodando mesmo com a janela fechada.</p></div>
+      <div class="botoes">
+        <button class="bt forte" id="vazioAbrir"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-plus"/></svg>Abrir projeto ou servidor <kbd>Ctrl P</kbd></button>
+        <button class="bt" id="vazioWeb"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-globe"/></svg>Abrir uma página (/web)</button>
+      </div>
+      <div id="vazioRecentes"></div>
+    </section>
+  </div>
+  <div id="toast"></div>
+  <div id="paleta">
+    <div id="paletaCx">
+      <div class="pal-campo"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-search"/></svg>
+        <input id="busca" placeholder="Projeto, servidor ou caminho…" autocomplete="off" aria-label="Projeto, servidor ou caminho (ou / para os comandos)"
+          title="Digite o nome, cole um caminho (C:\...) para abrir um terminal nessa pasta, ou / para os comandos"><kbd>Ctrl P</kbd></div>
+      <div id="lista"></div>
+      <div id="dica" title="Servidor sempre abre outro terminal · cole um caminho (C:\...) para abrir nessa pasta">
+        <span title="Projeto já aberto: vai até ele"><kbd>Enter</kbd> Abrir</span><span><kbd>Shift Enter</kbd> Outro terminal</span>
+        <span><kbd>Tab</kbd> Trocar CLI</span><span><kbd>/</kbd> Comandos</span><span><kbd>Esc</kbd></span></div>
+    </div>
+  </div>
+
+  <div id="ajuda" hidden>
+    <div id="ajudaCx">
+      <div class="ajudaCab"><b>Ajuda</b><span class="espaco"></span><button class="bt fecharAjuda" aria-label="Fechar ajuda" title="Fechar (Esc)"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-x"/></svg></button></div>
+      <div>
+        <section>
+          <h3>Atalhos do canvas</h3>
+          <dl>
+            <dt><kbd>Ctrl+P</kbd></dt><dd>abrir projeto ou servidor num painel — <kbd>Tab</kbd> na lista troca a CLI (Claude, terminal…)</dd>
+            <dt>Terminal nativo</dt><dd>na paleta, a lista ao lado da CLI: escolhendo um perfil do Windows Terminal (PowerShell, Prompt de comando, Ubuntu-24.04, kali-linux…) o shell de verdade do perfil roda <b>dentro do card</b>, no diretório do projeto. Sair do shell (<b>exit</b>) fecha o terminal</dd>
+            <dt><kbd>/</kbd></dt><dd>na paleta: os comandos com explicação (/painel, /arrumar, /geral, /100, /encerrar…)</dd>
+            <dt><kbd>Ctrl+.</kbd></dt><dd>vai até o próximo terminal que espera você (em qualquer aba) e o centraliza a 100%</dd>
+            <dt><kbd>Ctrl+Shift+T</kbd></dt><dd>outro terminal do mesmo projeto do painel focado</dd>
+            <dt>Roda do mouse</dt><dd>move o canvas (<kbd>Shift</kbd>+roda = horizontal) · <kbd>Ctrl</kbd>+roda ou pinch = zoom no cursor · dentro de um terminal a roda rola o terminal</dd>
+            <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> <kbd>1</kbd></dt><dd>aproxima / afasta · <b>0</b> = zoom 100% · <b>1</b> (ou <kbd>Ctrl+0</kbd>) = enquadra todos os painéis — como no n8n; valem com o foco no canvas (clique no fundo)</dd>
+            <dt>Arrastar</dt><dd>o fundo, ou <kbd>Espaço</kbd>+arrastar / <b>botão do meio</b> em qualquer lugar (até por cima de um terminal) move o canvas · duplo clique num azulejo abre a 100%</dd>
+            <dt><kbd>Ctrl+=</kbd> <kbd>Ctrl+−</kbd></dt><dd>fonte do painel focado · <kbd>Ctrl+Alt</kbd>+setas redimensiona</dd>
+            <dt><svg class="i i-14"><use href="/ds/icons/lucide-sprite.svg#i-scaling"/></svg> no cabeçalho</dt><dd>tamanho do painel: presets, <b>L×A livre</b>, salvar com nome (Meus tamanhos) e aplicar em todos os terminais; o menu diz quanto o tamanho dá na tela e quantas colunas×linhas</dd>
+            <dt><kbd>Esc</kbd></dt><dd>com o foco no canvas, restaura o card maximizado</dd>
+          </dl>
+          <h3>Estados do terminal</h3>
+          <div class="legenda">
+            <span class="pill pill-working"><svg class="i i-14 spin"><use href="/ds/icons/lucide-sprite.svg#i-loader-circle"/></svg>Trabalhando</span><span class="d">em que ferramenta</span>
+            <span class="pill pill-waiting"><svg class="i i-14"><use href="/ds/icons/lucide-sprite.svg#i-hand"/></svg>Aguardando você</span><span class="d">permissão ou pergunta</span>
+            <span class="pill pill-ready"><svg class="i i-14"><use href="/ds/icons/lucide-sprite.svg#i-circle-check"/></svg>Pronto</span><span class="d">o agente terminou</span>
+            <span class="pill pill-error"><svg class="i i-14"><use href="/ds/icons/lucide-sprite.svg#i-circle-x"/></svg>Erro</span>
+            <span class="pill pill-offline"><svg class="i i-14"><use href="/ds/icons/lucide-sprite.svg#i-unplug"/></svg>Offline</span>
+          </div>
+          <div class="aviso"><svg class="i"><use href="/ds/icons/lucide-sprite.svg#i-server"/></svg>
+            <div><b>Fechar a janela não encerra nada:</b> os terminais seguem vivos no daemon e voltam ao reabrir. O botão de encerrar tudo na barra é o que mata os processos.</div></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="/ds/design-terminal.js"></script>
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-webgl.js"></script>
+  <script type="module" src="/canvas.js"></script>
+</body>
+</html>

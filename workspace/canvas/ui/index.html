@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Claude Workspace — spike do motor</title>
+<link rel="icon" href="/ds/icone/favicon.ico">
+<link rel="stylesheet" href="/ds/fonts/fonts.css">
+<link rel="stylesheet" href="/ds/design.css">
+<link rel="stylesheet" href="/vendor/xterm.css">
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg); color:var(--text-primary); overflow:hidden;
+    font:var(--text-sm)/var(--leading-normal) var(--font-sans); -webkit-font-smoothing:antialiased;
+  }
+  /* --- o card: o cabecalho e desenhado por nos, nao pelo shell, entao nada o apaga. --- */
+  .card{
+    position:absolute; left:28px; top:24px;
+    width:calc(100% - 56px); height:calc(100% - 48px);
+    display:flex; flex-direction:column;
+    background:var(--term-bg); border:1px solid var(--border);
+    border-radius:var(--radius-md); overflow:hidden; box-shadow:var(--shadow-2);
+  }
+  .cab{
+    display:flex; align-items:center; gap:var(--space-2); height:var(--card-header);
+    padding:0 var(--space-3); background:var(--surface-2);
+    border-bottom:1px solid var(--border-subtle); cursor:default; user-select:none;
+  }
+  .pt{width:8px;height:8px;border-radius:var(--radius-full);background:var(--text-tertiary);flex:none}
+  .pt.rodando{background:var(--state-ready-fg)}
+  .pt.parado{background:var(--state-offline-border)}
+  .pt.erro{background:var(--state-error-fg)}
+  .nome{font-weight:600;font-size:var(--text-md);color:var(--text-primary)}
+  .caminho{
+    color:var(--text-tertiary);font-size:var(--text-xs);font-family:var(--font-mono);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;
+  }
+  .tag{
+    font:500 var(--text-xs)/1 var(--font-mono);color:var(--text-secondary);
+    border:1px solid var(--border);border-radius:var(--radius-full);padding:3px 8px;flex:none;
+  }
+  .term{flex:1;min-height:0;padding:6px 4px 4px 10px;background:var(--term-bg)}
+  .term .xterm{height:100%}
+  .rodape{
+    position:absolute;left:28px;bottom:4px;right:28px;
+    font-size:var(--text-xs);color:var(--text-tertiary);
+    display:flex;gap:16px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="cab">
+      <span class="pt rodando" id="pt"></span>
+      <span class="nome" id="nome">—</span>
+      <span class="caminho" id="caminho"></span>
+      <span class="tag" id="tag">terminal 01</span>
+      <span class="tag" id="motor">…</span>
+    </div>
+    <div class="term" id="term"></div>
+  </div>
+  <div class="rodape">
+    <span id="dim">—</span><span id="estado">conectando…</span>
+  </div>
+
+  <script src="/ds/design-terminal.js"></script>
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-fit.js"></script>
+  <script src="/vendor/addon-webgl.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

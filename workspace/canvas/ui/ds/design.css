@@ -1,0 +1,239 @@
+/* =====================================================================
+   DESIGN SYSTEM — SOBERIS ORCHESTRA · CANVAS INFINITO
+   Direção: "Grafite com acento único" · Arquétipo: dev tool (compacta, borda, movimento mínimo)
+   Uso: inclua este arquivo antes de qualquer outro CSS.
+        Tema: <html data-theme="dark|light">. Sem atributo = escuro (tema principal).
+   Regras de ouro: 1 acento (índigo, só onde se clica ou está selecionado)
+                   · amarelo = "aguardando você" e nada mais
+                   · cor de identificação do card nunca indica estado
+                   · estado nunca só por cor (ícone + texto + borda)
+                   · nada de valor solto · foco sempre visível.
+   ===================================================================== */
+
+/* ============ 1. PRIMITIVOS (não usar direto em componentes) ============ */
+:root {
+  /* Grafite frio (matiz ~220°, tinta mínima). 1-2 fundos · 3-5 superfícies · 6-8 bordas
+     · 9-10 sólidos/texto fraco · 11-12 texto. */
+  --gray-1:  #0b0c0e; --gray-2:  #0f1013; --gray-3:  #14161a; --gray-4:  #1a1c21;
+  --gray-5:  #212329; --gray-6:  #2a2d34; --gray-7:  #353841; --gray-8:  #474b55;
+  --gray-9:  #6c717d; --gray-10: #959aa6; --gray-11: #b9bdc6; --gray-12: #eceef2;
+
+  --gray-l1: #fcfcfd; --gray-l2: #f6f7f9; --gray-l3: #eff0f3; --gray-l4: #e7e9ed;
+  --gray-l5: #dfe1e6; --gray-l6: #d6d9df; --gray-l7: #c9ccd3; --gray-l8: #b2b6bf;
+  --gray-l9: #858a95; --gray-l10: #747984; --gray-l11: #545964; --gray-l12: #17191d;
+
+  /* Acento: índigo "Orchestra" */
+  --indigo-d9: #8083ff; --indigo-d10: #9598ff; --indigo-d11: #b1b3ff; --indigo-dpress: #6d70f0;
+  --indigo-l9: #4f52d6; --indigo-l10: #4346c2; --indigo-l11: #3639a6;
+
+  /* Estados do agente (base dark / light) */
+  --green-d: #3fcf8e; --green-l: #157347;
+  --amber-d: #f5b83d; --amber-l: #8f5600;
+  --red-d:   #ff6b70; --red-l:   #b42328;
+  --blue-d:  #62b0f0; --blue-l:  #0b62b3;
+}
+
+/* ============ 2. SEMÂNTICOS — ESCURO (principal) ============ */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  /* Fundos e superfícies */
+  --bg:            var(--gray-1);   /* canvas infinito */
+  --surface-1:     var(--gray-2);   /* barra superior, corpo do terminal, minimapa */
+  --surface-2:     var(--gray-3);   /* cabeçalho do card, campos, toolbar */
+  --surface-3:     var(--gray-4);   /* camadas: paleta, menu, modal, toast */
+  --hover:         rgb(255 255 255 / .05);
+  --press:         rgb(255 255 255 / .08);
+  --scrim:         rgb(5 6 8 / .64);
+  --canvas-dot:    #1d2026;         /* pontos da grade do canvas */
+
+  /* Bordas */
+  --border-subtle: var(--gray-5);
+  --border:        var(--gray-6);   /* contorno do card, botões secundários */
+  --border-strong: var(--gray-8);   /* camadas, hover de borda, card focado */
+  --border-input:  var(--gray-9);   /* inputs: ≥ 3:1 (WCAG 1.4.11) */
+
+  /* Texto */
+  --text-primary:   var(--gray-12);
+  --text-secondary: var(--gray-11);
+  --text-tertiary:  var(--gray-10);
+  --text-disabled:  var(--gray-8);
+
+  /* Acento */
+  --accent:        var(--indigo-d9);
+  --accent-hover:  var(--indigo-d10);
+  --accent-press:  var(--indigo-dpress);
+  --accent-subtle: rgb(128 131 255 / .16);
+  --accent-text:   var(--indigo-d11);
+  --accent-fg:     #0b0c0e;
+  --focus-ring:    var(--indigo-d10);
+
+  /* Semânticas genéricas */
+  --success-fg: var(--green-d); --success-bg: rgb(63 207 142 / .12); --success-border: rgb(63 207 142 / .38);
+  --warning-fg: var(--amber-d); --warning-bg: rgb(245 184 61 / .13); --warning-border: rgb(245 184 61 / .55);
+  --danger-fg:  var(--red-d);   --danger-bg:  rgb(255 107 112 / .12); --danger-border:  rgb(255 107 112 / .45);
+  --info-fg:    var(--blue-d);  --info-bg:    rgb(98 176 240 / .12); --info-border:    rgb(98 176 240 / .38);
+
+  /* Estados do agente: -fg (ícone/texto) · -bg (fundo do cabeçalho/pílula) · -border (contorno do card) */
+  --state-working-fg:  var(--text-secondary);  /* calmo: girando + texto; a linha de progresso usa a cor do card */
+  --state-working-bg:  transparent;
+  --state-working-border: var(--border);
+  --state-waiting-fg:  var(--amber-d);         /* O sinal mais forte da tela */
+  --state-waiting-bg:  rgb(245 184 61 / .13);
+  --state-waiting-border: var(--amber-d);
+  --state-waiting-solid: var(--amber-d);       /* azulejo no zoom baixo e contador da barra */
+  --state-waiting-on-solid: #1a1300;
+  --state-ready-fg:    var(--green-d);
+  --state-ready-bg:    rgb(63 207 142 / .12);
+  --state-ready-border: var(--border);
+  --state-error-fg:    var(--red-d);
+  --state-error-bg:    rgb(255 107 112 / .12);
+  --state-error-border: rgb(255 107 112 / .6);
+  --state-offline-fg:  var(--text-tertiary);
+  --state-offline-bg:  transparent;
+  --state-offline-border: var(--gray-7);      /* tracejada */
+
+  /* Identificação de card (8). Sempre ao lado do nome; nunca indica estado. */
+  --id-1: #4c9aff; /* azul    */ --id-2: #2cc5d2; /* ciano  */
+  --id-3: #b18cff; /* violeta */ --id-4: #f26cb4; /* rosa   */
+  --id-5: #f08b4d; /* laranja */ --id-6: #9ed35a; /* lima   */
+  --id-7: #cdb78c; /* areia   */ --id-8: #8fa6c2; /* ardósia */
+  /* aliases para o verificador de contraste */
+  --cat-1: var(--id-1); --cat-2: var(--id-2); --cat-3: var(--id-3); --cat-4: var(--id-4);
+  --cat-5: var(--id-5); --cat-6: var(--id-6); --cat-7: var(--id-7); --cat-8: var(--id-8);
+
+  /* Terminal (casa com o tema xterm de design-terminal.js) */
+  --term-bg:        #0d0e11;
+  --term-fg:        #d5d8df;
+  --term-selection: rgb(128 131 255 / .30);
+
+  /* Elevação: borda primeiro; sombra só em camadas */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .4);
+  --shadow-2: 0 4px 12px -2px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .04);
+  --shadow-3: 0 12px 32px -8px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .05);
+  --shadow-4: 0 24px 64px -12px rgb(0 0 0 / .7), inset 0 1px 0 rgb(255 255 255 / .06);
+}
+
+/* ============ 3. SEMÂNTICOS — CLARO (opcional) ============ */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--gray-l3); --surface-1: var(--gray-l1); --surface-2: #ffffff; --surface-3: #ffffff;
+  --hover: rgb(0 0 0 / .04); --press: rgb(0 0 0 / .07); --scrim: rgb(15 17 20 / .36);
+  --canvas-dot: #cfd3da;
+  --border-subtle: var(--gray-l4); --border: var(--gray-l6); --border-strong: var(--gray-l8); --border-input: var(--gray-l9);
+  --text-primary: var(--gray-l12); --text-secondary: var(--gray-l11); --text-tertiary: #646973; --text-disabled: var(--gray-l8);
+  --accent: var(--indigo-l9); --accent-hover: var(--indigo-l10); --accent-press: var(--indigo-l11);
+  --accent-subtle: rgb(79 82 214 / .10); --accent-text: var(--indigo-l10); --accent-fg: #ffffff;
+  --focus-ring: var(--indigo-l9);
+  --success-fg: var(--green-l); --success-bg: rgb(21 115 71 / .08); --success-border: rgb(21 115 71 / .30);
+  --warning-fg: var(--amber-l); --warning-bg: rgb(245 184 61 / .18); --warning-border: #c98a12;
+  --danger-fg:  var(--red-l);   --danger-bg:  rgb(180 35 40 / .07); --danger-border:  rgb(180 35 40 / .35);
+  --info-fg:    var(--blue-l);  --info-bg:    rgb(11 98 179 / .07); --info-border:    rgb(11 98 179 / .30);
+  --state-working-fg: var(--text-secondary); --state-working-border: var(--border);
+  --state-waiting-fg: var(--amber-l); --state-waiting-bg: rgb(245 184 61 / .18); --state-waiting-border: #c98a12;
+  --state-waiting-solid: #f5b83d; --state-waiting-on-solid: #1a1300;
+  --state-ready-fg: var(--green-l); --state-ready-bg: rgb(21 115 71 / .08); --state-ready-border: var(--border);
+  --state-error-fg: var(--red-l); --state-error-bg: rgb(180 35 40 / .07); --state-error-border: rgb(180 35 40 / .5);
+  --state-offline-fg: var(--text-tertiary); --state-offline-border: var(--gray-l8);
+  --id-1: #1f6fd6; --id-2: #0d8693; --id-3: #7652d9; --id-4: #c2347f;
+  --id-5: #c25617; --id-6: #4f8a14; --id-7: #8a7444; --id-8: #5b7290;
+  --term-bg: #fbfbfc; --term-fg: #2a2d34; --term-selection: rgb(79 82 214 / .18);
+  --shadow-1: 0 1px 2px rgb(16 18 22 / .06);
+  --shadow-2: 0 2px 8px -2px rgb(16 18 22 / .10), 0 1px 2px rgb(16 18 22 / .06);
+  --shadow-3: 0 12px 28px -8px rgb(16 18 22 / .16), 0 2px 4px rgb(16 18 22 / .06);
+  --shadow-4: 0 24px 56px -12px rgb(16 18 22 / .22);
+}
+
+/* ============ 4. TIPOGRAFIA ============ */
+:root {
+  /* Inter e JetBrains Mono são gratuitas (OFL). Sem elas, o Windows usa Segoe UI Variable e Cascadia Mono. */
+  --font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+
+  --text-xs: 12px;  /* metadados, kbd, pílulas, caminho */
+  --text-sm: 13px;  /* corpo da UI (densidade compacta) */
+  --text-md: 14px;  /* nome do card, itens da paleta, terminal padrão */
+  --text-lg: 16px;  /* campo da paleta, título de modal */
+  --text-xl: 20px;  /* título do estado vazio */
+  --text-2xl: 24px; /* raro: títulos de página de config */
+  --leading-tight: 1.25; --leading-snug: 1.4; --leading-normal: 1.5;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+  --tracking-tight: -0.006em; --tracking-wide: 0.04em; /* wide: rótulos de grupo curtos em caixa alta */
+  --text-body: var(--text-sm);
+  --term-font-size: 14px; --term-line-height: 1.35;
+}
+
+/* ============ 5. ESPAÇO · RAIO · TAMANHO · MOVIMENTO · CAMADAS ============ */
+:root {
+  --space-0_5: 2px; --space-1: 4px; --space-1_5: 6px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  --radius-xs: 4px;  /* kbd, foco */
+  --radius-sm: 6px;  /* botões, abas, pílulas, itens de menu */
+  --radius-md: 8px;  /* card de terminal, toolbar, minimapa */
+  --radius-lg: 12px; /* paleta, modal */
+  --radius-full: 9999px;
+
+  --control-sm: 24px;  /* botão-ícone do cabeçalho do card */
+  --control-md: 28px;  /* botões e abas da barra superior */
+  --control-lg: 32px;  /* itens da paleta, campos */
+  --control-xl: 44px;  /* campo da paleta */
+  --icon-sm: 14px; --icon-md: 16px; --icon-lg: 20px;
+  --icon-stroke: 1.75;
+
+  --topbar: 44px; --card-header: 36px; --card-min-w: 360px; --card-min-h: 200px;
+  --palette-w: 640px; --menu-w: 320px; --modal-w: 720px; --minimap-w: 200px; --minimap-h: 128px;
+  --canvas-dot-gap: 24px; --tap-min: 44px;
+
+  --dur-instant: 80ms; --dur-fast: 120ms; --dur-base: 160ms; --dur-slow: 240ms;
+  --dur-pulse: 1600ms; /* só para "aguardando você" */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+
+  --z-canvas: 0; --z-card: 10; --z-card-focused: 20; --z-card-max: 30; --z-hud: 100;
+  --z-dropdown: 1000; --z-overlay: 1100; --z-modal: 1200; --z-toast: 1300; --z-tooltip: 1400;
+}
+
+/* ============ 6. BASE ============ */
+html { font-family: var(--font-sans); font-size: var(--text-body); line-height: var(--leading-normal);
+       color: var(--text-primary); background: var(--bg); -webkit-font-smoothing: antialiased;
+       font-feature-settings: "cv11", "ss01"; }
+code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
+.num, [data-num] { font-variant-numeric: tabular-nums; }
+::selection { background: var(--accent-subtle); }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
+.canvas { background-color: var(--bg);
+  background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1.2px);
+  background-size: var(--canvas-dot-gap) var(--canvas-dot-gap); }
+
+/* ============ 7. ESTADOS DO CARD (núcleo do produto) ============ */
+.term-card { background: var(--term-bg); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.term-card:hover { border-color: var(--border-strong); }
+.term-card[data-focused] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); z-index: var(--z-card-focused); }
+.term-card[data-state="waiting"] { border: 2px solid var(--state-waiting-border); animation: wait-pulse var(--dur-pulse) var(--ease-in-out) infinite; }
+.term-card[data-state="waiting"] .term-card__header { background: var(--state-waiting-bg); }
+.term-card[data-state="error"]   { border-color: var(--state-error-border); }
+.term-card[data-state="offline"] { border-style: dashed; border-color: var(--state-offline-border); }
+.term-card[data-state="offline"] .xterm { opacity: 1; filter: grayscale(1) brightness(.7); }
+.term-card__progress { height: 2px; background: color-mix(in srgb, var(--card-id) 25%, transparent); overflow: hidden; }
+.term-card__progress::after { content: ""; display: block; width: 30%; height: 100%; background: var(--card-id);
+  animation: progress 1400ms var(--ease-in-out) infinite; }
+@keyframes wait-pulse { 0%,100% { box-shadow: 0 0 0 0 rgb(245 184 61 / 0); } 50% { box-shadow: 0 0 0 4px rgb(245 184 61 / .28); } }
+@keyframes progress { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ 8. ACESSIBILIDADE ============ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+                           transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  /* "aguardando" sem pulso: anel estático de 4px no lugar */
+  .term-card[data-state="waiting"] { box-shadow: 0 0 0 4px rgb(245 184 61 / .28); }
+}
+@media (prefers-contrast: more) {
+  :root { --border: var(--border-strong); --text-secondary: var(--text-primary); --text-tertiary: var(--gray-11); }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; }
+  .term-card[data-state="waiting"] { border: 3px double Mark; }
+  .status-dot, .pill { forced-color-adjust: none; }
+}
