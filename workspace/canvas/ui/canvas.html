@@ -40,7 +40,9 @@
   /* Abas das AREAS DE TRABALHO. Ocupam o espaco livre e rolam na horizontal (roda do mouse). */
   #abas{display:flex;gap:var(--space-0_5);align-items:center;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   #abas::-webkit-scrollbar{display:none}
-  #abas .aba-area{flex:none}
+  #abas .aba-area{flex:0 1 auto;min-width:48px}
+  #abas .aba-area.ativa,#abas .aba-area.nova{flex:none}
+  .aba-nome{overflow:hidden;text-overflow:ellipsis;min-width:0}
   #abas .aba-area.nova{position:sticky;right:0;background:var(--surface-1)}
   .aba-area{display:inline-flex;align-items:center;gap:var(--space-1_5);height:var(--control-md);padding:0 10px;border-radius:var(--radius-sm);
     background:transparent;color:var(--text-secondary);border:1px solid transparent;font:500 var(--text-sm)/1 var(--font-sans);
@@ -52,6 +54,9 @@
   /* Lapis so no hover da aba ativa; x so no hover. Ficam no DOM (opacity), clicaveis pelo teclado/automacao. */
   .aba-ed,.aba-x{display:inline-flex;opacity:0;color:var(--text-tertiary);cursor:pointer;transition:opacity var(--dur-fast)}
   .aba-area.ativa:hover .aba-ed,.aba-area:hover .aba-x,.aba-area:focus-visible .aba-ed,.aba-area:focus-visible .aba-x{opacity:1}
+  /* Aba inativa: o lapis some e o x flutua por cima so no hover (invisivel ocupando espaco escondia abas). */
+  .aba-area:not(.ativa) .aba-ed{display:none}
+  .aba-area:not(.ativa) .aba-x{position:absolute;right:2px;padding:2px;border-radius:var(--radius-sm);background:var(--surface-3)}
   .aba-ed:hover{color:var(--text-primary)}
   .aba-x:hover{color:var(--danger-fg)}
   .aba-area.nova{color:var(--text-secondary);width:var(--control-md);padding:0;justify-content:center}

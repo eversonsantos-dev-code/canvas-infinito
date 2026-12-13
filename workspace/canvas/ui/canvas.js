@@ -59,6 +59,7 @@ const MIN_W = 280, MIN_H = 120;
 // "mesmo a 5% os cards ficam grandes").
 const MAX_W = 2600, MAX_H = 1600;
 const TAM_PADRAO = { terminal: { w: LARG, h: ALT } };
+const TAMANHO_ARRUMAR = { w: 640, h: 540 };   // alto o bastante para a TUI do Claude (status e prompt)
 let INFLADOS = 0;                         // paineis normalizados na carga (ver iniciar)
 const PRESETS = [
   ["Compacto", 520, 320], ["Padrão", 620, 380], ["Largo", 920, 420],
@@ -985,12 +986,18 @@ function menuTamanhos(c, x, y) {
 }
 
 /* Reorganiza todos os paineis (menos os fixados) numa grade quase quadrada
-   (4 -> 2x2, 6 -> 3x2, 9 -> 3x3), sem sobreposicao, mantendo o tamanho de
-   cada um, e reenquadra. Num canvas infinito "a largura da tela" nao significa
+   (4 -> 2x2, 6 -> 3x2, 9 -> 3x3), sem sobreposicao, e reenquadra. Os terminais
+   voltam ao TAMANHO_ARRUMAR e saem do minimizado: manter o tamanho de cada um
+   deixava a grade torta e o enquadramento caia a ~30% (13-12-2026). Num canvas infinito "a largura da tela" nao significa
    nada como limite — a primeira versao empilhava tudo numa coluna so. */
 function arrumar() {
   const lista = [...cards.values()].filter((c) => !c.def.fix);
   if (!lista.length) return;
+  for (const c of lista) {
+    if (c.def.tipo === "web") continue;
+    Object.assign(c.def, TAMANHO_ARRUMAR, { min: false, antes: null });
+    c.el.classList.remove("minimizado");
+  }
   arrumarGrade(lista.sort((a, b) => (a.def.z || 0) - (b.def.z || 0)));
   visaoGeral();
   salvar();
@@ -1317,7 +1324,7 @@ function pintarAbas() {
   const el = $("#abas");
   if (!el) return;
   el.innerHTML = AREAS.map((a) => `<button class="aba-area ${a.id === AREA ? "ativa" : ""}" data-area="${esc(a.id)}"
-      title="${esc(a.nome)}${a.caminho ? " · " + esc(a.caminho) : ""} · ${a.paineis} painéis, ${a.vivos} vivos${a.aguardando ? " · " + a.aguardando + " aguardando você" : ""} · duplo clique renomeia">${esc(a.nome)}${a.vivos ? ` <small>${a.vivos}</small>` : ""}${a.aguardando && a.id !== AREA ? `<span class="aba-alerta">${ic("hand", 14)}${Number(a.aguardando) || 0}</span>` : ""}<span class="aba-ed" title="Renomear esta área">${ic("pencil", 14)}</span>${a.id !== "principal" ? `<span class="aba-x" title="Remover esta área">${ic("x", 14)}</span>` : ""}</button>`).join("") +
+      title="${esc(a.nome)}${a.caminho ? " · " + esc(a.caminho) : ""} · ${a.paineis} painéis, ${a.vivos} vivos${a.aguardando ? " · " + a.aguardando + " aguardando você" : ""} · duplo clique renomeia"><span class="aba-nome">${esc(a.nome)}</span>${a.vivos ? ` <small>${a.vivos}</small>` : ""}${a.aguardando && a.id !== AREA ? `<span class="aba-alerta">${ic("hand", 14)}${Number(a.aguardando) || 0}</span>` : ""}<span class="aba-ed" title="Renomear esta área">${ic("pencil", 14)}</span>${a.id !== "principal" ? `<span class="aba-x" title="Remover esta área">${ic("x", 14)}</span>` : ""}</button>`).join("") +
     `<button class="aba-area nova" id="abaNova" aria-label="Nova área de trabalho" title="Nova área de trabalho (um projeto isolado)">${ic("plus")}</button>`;
   for (const b of el.querySelectorAll(".aba-area[data-area]")) {
     const a = AREAS.find((x) => x.id === b.dataset.area);
